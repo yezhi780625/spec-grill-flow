@@ -82,10 +82,10 @@ disable-model-invocation: true
 
 1. **constitution 的舊條文**：照 [legacy-constitution.md](legacy-constitution.md) 逐項比對並徵詢。constitution 是專案自己的文件，使用者婉拒就原樣保留。
 2. **人力宣告與修訂核准人**（排在舊條文之後：舊版的 Owner 行改寫後就是修訂核准人那一行）：盤點這一列未達目標 → 照 `commands/setup.md` 的步驟 4 問一次，缺哪一項問哪一項；把要加進 Governance 段的那幾行給使用者看過再寫入，修訂程序照同一個檔案「既有 constitution 的對照」第 3 點的「修訂照專案自己的 Governance 進行」，與同一次執行的對照、舊條文修改併為同一次修訂，版號只升一次。使用者婉拒 → 列「保留（使用者選擇）」，重跑時會再問。
-3. **`specs/retro-log.md`**（排在本步驟所有 constitution 修改之後：專案的 Governance 可能要求把修訂的動機或紀錄寫進它，先讓那些紀錄寫完）：流程已取消合併後的 retro，不再讀寫這個檔。徵詢使用者：刪除（`git rm`），或封存作為歷史紀錄（`git mv specs/retro-log.md specs/retro-log-archive.md`）。封存後 setup 與 migrate 不再偵測到它，重跑不會再問。兩者都婉拒 → 原樣留著，列「保留（使用者選擇）」，重跑時會再問。
+3. **`specs/retro-log.md`**（排在本步驟所有 constitution 修改之後：專案的 Governance 可能要求把修訂的動機或紀錄寫進它，先讓那些紀錄寫完）：流程已取消合併後的 retro，不再讀寫這個檔。徵詢使用者：刪除（`git rm`），或封存作為歷史紀錄（`git mv specs/retro-log.md specs/retro-log-archive.md`）。封存後 setup 與 migrate 不再偵測到它，重跑不會再問。兩者都婉拒 → 原樣留著，列「保留（使用者選擇）」，重跑時會再問。專案的 constitution 仍提到 retro-log（例如規定修訂紀錄寫進它），或這次還有待補的紀錄要寫進它 → 徵詢時一併指出，建議先留著或封存，不要刪除。
 4. **CLAUDE.md 的 SPECKIT 區塊**（盤點這一列未達目標時）：spec-kit 0.x 的 `/speckit-plan` 每次都把這個區塊改成指向當下的 plan；1.x 不再更新它，改由要另外安裝的 `agent-context` extension 負責，`specify init` 與升級都不會安裝（2026-12-04 以 0.8.10 → 1.4.3 實測，升級後區塊原樣留著）。留著的話，每個 session 載入 CLAUDE.md 都被指去讀遷移前最後一個 feature 的 plan。徵詢後刪除整個區塊（連同兩行標記），並告訴使用者 1.x 靠 `.specify/feature.json` 找 feature。婉拒 → 列「保留（使用者選擇）」，重跑時會再問。
 
-讀不到 `commands/setup.md` → 這三項、constitution 的對照、上列第 2 項列「待補」，請使用者在遷移後執行 `/spec-grill-flow:setup`；第 1、3、4 項照常處理，它們不靠 setup。
+讀不到 `commands/setup.md` → setup 的步驟 6 到 8、constitution 的對照、上列第 2 項列「待補」，請使用者在遷移後執行 `/spec-grill-flow:setup`；第 1、3、4 項照常處理，它們不靠 setup。
 
 **完成條件**：`.gitignore` 的 settings 分層、CLAUDE.md 段落、PR template 各自完成或已列「待補」；constitution 的對照六條各有結果（有、補上條文、保留（使用者選擇）），牴觸的條文各有結果（修訂條文、保留（使用者選擇）、無），或已列「待補」；retro-log 的結果是完成（刪除或封存）、保留（使用者選擇）或跳過（不存在）；constitution 舊條文三項各有 legacy-constitution.md 定義的結果；人力宣告與修訂核准人的結果是完成、保留（使用者選擇）、跳過（兩項都已有）或「待補」。SPECKIT 區塊的結果是完成（已刪除）、保留（使用者選擇）或跳過（沒有，或由 `agent-context` 管理）。
 
