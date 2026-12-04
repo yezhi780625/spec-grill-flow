@@ -287,6 +287,7 @@ spec-kit 1.x 只靠 `.specify/feature.json` 決定 speckit 指令作用在哪個
 |---|---|---|
 | 把解決方案當目標，做完才發現不是 PM 要的 | 跳過目標確認直接分流 | 提案一律先過 `steelman-requirement`；目標未獲 PM 確認不寫進 spec；「bug」但 spec 未描述該期望行為 → 視為提案照跑 |
 | AI 做出來的不是想要的 | Phase 2 grill 不夠深 | 檢查 grill 執行者是否符合通道規則（完整通道有真人應先邀真人，代位要有寫明的原因；AI 代位須為 fresh-context）——流於形式的檢核清單多半是自己審自己 |
+| 代位 grill 的題目沒有建議答案 | 派工 prompt 漏寫，或把「不得代答」寫給了 subagent | 照 Phase 2「代位 grill 的派工 prompt」三點重寫 prompt；已問過的那一輪作廢重問 |
 | AI 回報完成但驗收失敗 | Phase 4 測試沒覆蓋驗收標準 | 驗收標準在 Phase 3 就要對應到測試任務（`/speckit-analyze` 檢查）；開 PR 前跑 `/speckit-converge` |
 | 流程被私下繞過，或分流越放越寬 | 沒有定期檢視（0.7.0 取消 retro 的取捨） | 只能在 PR 驗收時發現；反覆出現就提 PR 修訂本流程或 constitution |
 | Spec 和程式碼對不上 | 實作中偷改需求 | 嚴格執行「改需求必退 Phase 2」 |
