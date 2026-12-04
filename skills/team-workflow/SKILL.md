@@ -90,7 +90,7 @@ grill 的產出只寫回 spec 本身（不產 ADR、glossary 或其他文件）�
 **派工**：
 
 - 一次交辦的範圍由主 agent 決定（單一任務，或 tasks.md 的一個階段／一個 user story）。model 與 effort 由主 agent 判斷。
-- 可以並行派工：彼此不依賴的任務可以同時交給多個 subagent。**一個 agent 一個 git worktree**（派工工具的隔離選項或 `git worktree add` 都可以）——共用工作目錄會互相覆蓋檔案、打亂 commit。同時幾個、成果走本機合併還是各自開 PR、由誰解衝突，依專案的做法。
+- 可以並行派工：彼此不依賴的任務可以同時交給多個 subagent（同一個行為的測試與實作彼此依賴，不拆成並行的任務）。**一個 agent 一個 git worktree**（派工工具的隔離選項或 `git worktree add` 都可以）——共用工作目錄會互相覆蓋檔案、打亂 commit。同時幾個、成果走本機合併還是各自開 PR、由誰解衝突，依專案的做法。
 - 整合時保留原本的 commit（merge，不 squash——Phase 5 靠 commit 驗證測試先行），整合後執行完整測試。
 - 交辦內容用路徑指向 spec、plan、tasks.md 與 constitution，列出這次的任務編號，並附上下方「實作規則」全文——subagent 看不到主對話，也不會自己載入本 skill。
 - subagent 回報後，先確認完整測試綠燈（自己執行，或看 CI 的結果），才接受這批成果。
@@ -129,7 +129,7 @@ grill 的產出只寫回 spec 本身（不產 ADR、glossary 或其他文件）�
 - [ ] 代位 grill（AI 執行時）：本分支有 `docs: grill 第 N 輪` 開頭的 commit（0.7.2 之前寫下的 `grill:` 開頭也算），且每個都含該輪問題與作者答案原文；有 `docs: grill [補問]` commit（或 0.7.2 之前的 `grill: [補問]`）時只檢查補問的 commit
 ```
 
-任一條不過 → 打回 Phase 4；根因在 spec → 退回 Phase 2；代位 grill 問答紀錄不符（本分支沒有 `docs: grill 第 N 輪` 開頭的 commit——0.7.2 之前的 `grill:` 開頭也算——或有 commit 缺問答原文）→ 由新的 fresh-context subagent 重跑一輪 grill 四維度，commit 主旨以 `docs: grill [補問]` 開頭、內文含問答原文，之後只檢查補問的 commit（0.7.2 之前的 `grill: [補問]` 也算補問；專案的 PR 範本還只寫 `grill:` 時以本規則為準，並重跑 setup 同步範本）；只補紀錄不計入退回／打回與熔斷，導致 spec 修改則計為 P5→P2。全過 → 合併（合併前「未解事項」每項須定案：凍結或轉 issue，不得無狀態滾入下一次修改）。確認測試先行：抽查時簽出新行為的測試 commit，它新增的測試應因斷言不符而失敗（只因編譯錯誤、import 不到或 stub 丟出例外而失敗的不算）；需要特殊環境、reviewer 跑不了的測試，以作者貼在 PR 的紅燈輸出為準。抽查測試品質以斷言為單位：挑本 PR 新增或修改的斷言，改壞它對應的行為，該斷言必須轉紅；永遠成立的斷言視同沒有測試。
+任一條不過 → 打回 Phase 4；根因在 spec → 退回 Phase 2；代位 grill 問答紀錄不符（本分支沒有 `docs: grill 第 N 輪` 開頭的 commit——0.7.2 之前的 `grill:` 開頭也算——或有 commit 缺問答原文）→ 由新的 fresh-context subagent 重跑一輪 grill 四維度，commit 主旨以 `docs: grill [補問]` 開頭、內文含問答原文，之後只檢查補問的 commit（0.7.2 之前的 `grill: [補問]` 也算補問；專案的 PR 範本還只寫 `grill:` 時以本規則為準，並重跑 setup 同步範本）；只補紀錄不計入退回／打回與熔斷，導致 spec 修改則計為 P5→P2。全過 → 合併（合併前「未解事項」每項須定案：凍結或轉 issue，不得無狀態滾入下一次修改）。確認測試先行：抽查時新行為的測試與實作是不同的 commit、測試是祖先；本 PR 新增或改變的行為只有事後的斷言、沒有排在實作之前的測試 → 不過。簽出新行為的測試 commit，它新增的測試應因斷言不符而失敗（只因編譯錯誤、import 不到或 stub 丟出例外而失敗的不算）；需要特殊環境、reviewer 跑不了的測試，以作者貼在 PR 的紅燈輸出為準。抽查測試品質以斷言為單位：挑本 PR 新增或修改的斷言，改壞它對應的行為，該斷言必須轉紅；永遠成立的斷言視同沒有測試。
 
 - 完整通道的 converge 那一勾：PR 描述沒有 `Converged` 的結果，或 reviewer 重跑 `/speckit-converge` 後附加了任務 → 打回 Phase 4，照常計入打回次數。
 - 快速通道：免逐條對照，確認「失敗測試→修正→綠燈」證據鏈；diff 超過 3 檔時判斷是否應升級通道。

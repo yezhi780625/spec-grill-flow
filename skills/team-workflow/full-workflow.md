@@ -210,7 +210,7 @@ spec-kit 1.x 只靠 `.specify/feature.json` 決定 speckit 指令作用在哪個
 
 1. **派工**：主 agent 依 tasks.md 的順序，把任務交給 **fresh-context subagent** 實作。主 agent 負責派工與核對回報。主 agent 不寫測試與實作，小修改也一樣派 subagent（使用者明確要求直接改時除外）；整合時頂多解合併衝突。主 agent 載入 `/speckit-implement` 當入口也可以，派工、commit 與勾選仍依本階段的規則（2026-11-19 實測 5 次，載入後都照樣派 subagent）。
    - 一次交辦的範圍由主 agent 決定：單一任務，或 tasks.md 的一個階段／一個 user story。
-   - 可以並行派工：彼此不依賴的任務可以同時交給多個 subagent。**一個 agent 一個 git worktree**（派工工具的隔離選項或 `git worktree add` 都可以）——共用工作目錄會互相覆蓋檔案、打亂 commit。同時幾個、成果走本機合併還是各自開 PR、由誰解衝突，依專案的做法。並行太多會拖垮機器，共用目錄會互相覆蓋檔案——兩者都實際發生過，所以專案通常會訂一個並行上限。
+   - 可以並行派工：彼此不依賴的任務可以同時交給多個 subagent（同一個行為的測試與實作彼此依賴：實作接在測試 commit 之上，不拆成並行的任務）。**一個 agent 一個 git worktree**（派工工具的隔離選項或 `git worktree add` 都可以）——共用工作目錄會互相覆蓋檔案、打亂 commit。同時幾個、成果走本機合併還是各自開 PR、由誰解衝突，依專案的做法。並行太多會拖垮機器，共用目錄會互相覆蓋檔案——兩者都實際發生過，所以專案通常會訂一個並行上限。
    - 整合時保留原本的 commit（merge，不 squash——Phase 5 靠 commit 驗證測試先行），整合後執行完整測試。PR 以 merge commit 合入主幹時，主幹的歷史會有測試先行留下的紅燈 commit；要 bisect 時用 `git bisect start --first-parent`（git ≥ 2.29），只走合併 PR 產生的 merge commit。
    - model 與 effort 由主 agent 判斷（見「模型與 effort」）。
    - 交辦內容用路徑指向 spec、plan、tasks.md 與 constitution，列出這次的任務編號，並附上本階段第 2 到 5 點的規則——subagent 看不到主對話，也不會自己載入本 skill。
