@@ -210,15 +210,15 @@ spec-kit 1.x 只靠 `.specify/feature.json` 決定 speckit 指令作用在哪個
 
 1. **派工**：主 agent 依 tasks.md 的順序，把任務交給 **fresh-context subagent** 實作。主 agent 負責派工與核對回報。主 agent 不寫測試與實作，小修改也一樣派 subagent（使用者明確要求直接改時除外）；整合時頂多解合併衝突。主 agent 載入 `/speckit-implement` 當入口也可以，派工、commit 與勾選仍依本階段的規則（2026-11-19 實測 5 次，載入後都照樣派 subagent）。
    - 一次交辦的範圍由主 agent 決定：單一任務，或 tasks.md 的一個階段／一個 user story。
-   - 可以並行派工：彼此不依賴的任務可以同時交給多個 subagent。**一個 agent 一個 git worktree**（派工工具的隔離選項或 `git worktree add` 都可以）——共用工作目錄會互相覆蓋檔案、打亂 commit。同時幾個、成果走本機合併還是各自開 PR、由誰解衝突，依專案的做法。並行太多會拖垮機器，共用目錄會互相覆蓋檔案——兩者都實際發生過，所以專案通常會訂一個並行上限。
-   - 整合時保留原本的 commit（merge，不 squash——Phase 5 靠 commit 驗證測試先行），整合後執行完整測試。
+   - 可以並行派工：彼此不依賴的任務可以同時交給多個 subagent（同一個行為的測試與實作彼此依賴：實作接在測試 commit 之上，不拆成並行的任務）。**一個 agent 一個 git worktree**（派工工具的隔離選項或 `git worktree add` 都可以）——共用工作目錄會互相覆蓋檔案、打亂 commit。同時幾個、成果走本機合併還是各自開 PR、由誰解衝突，依專案的做法。並行太多會拖垮機器，共用目錄會互相覆蓋檔案——兩者都實際發生過，所以專案通常會訂一個並行上限。
+   - 整合時保留原本的 commit（merge，不 squash——Phase 5 靠 commit 驗證測試先行；merge commit 只放解衝突所需的改動，新行為不寫在裡面），整合後執行完整測試。PR 以 merge commit 合入主幹時，主幹的歷史會有測試先行留下的紅燈 commit；要 bisect 時用 `git bisect start --first-parent`（git ≥ 2.29），只走合併 PR 產生的 merge commit。
    - model 與 effort 由主 agent 判斷（見「模型與 effort」）。
    - 交辦內容用路徑指向 spec、plan、tasks.md 與 constitution，列出這次的任務編號，並附上本階段第 2 到 5 點的規則——subagent 看不到主對話，也不會自己載入本 skill。
    - subagent 回報後，先確認完整測試綠燈（自己執行，或看 CI 的結果），才接受這批成果。
    - 理由：fresh context 的實作者只看得到文件，spec 與 tasks 沒寫清楚的地方會在這裡暴露，而不是被主對話的記憶補上；主對話的 context 留給協調與判斷。派工方式是工作方法，git 歷史看不出來，Phase 5 不查；Phase 5 查的是第 2、3 點留下的 commit 順序、失敗證據與 tasks.md。
 2. **TDD（constitution 的 Test-First 原則）**：每個行為先寫測試，執行並看到它失敗，才寫實作。Phase 5 靠下面兩種證據驗證，缺了即打回：
-   - **新行為：測試的 commit 排在對應實作的 commit 之前，commit 訊息帶任務編號**。commit 訊息照專案的 commit 慣例寫，專案有 commitlint 就要過得了；任務編號放在主旨結尾的括號裡（例如 `test: 匯出超過十萬筆時改為背景執行 (T012)`）——放在開頭會被 commitlint 預設的規則擋下（2026-11-20 以 commitlint 21.2.4 實測）。
-   - **事後新增或修改的斷言要逐個證明會失敗**（補強測試、文案或錯誤碼改動後的斷言）：把對應的行為改壞、確認該斷言轉紅、再還原，並把改壞了什麼、哪個斷言轉紅寫進 PR 描述。這種斷言沒有「先於實作」可言，commit 順序證明不了它有效；「不包含某字串」這類負向斷言尤其要做——文案一改，它可能永遠成立（訪談的實際案例：兩輪 review 都放行，換模型交叉審查才抓到）。
+   - **新行為（本 PR 新增或改變的行為；bug fix 的回歸測試也算）：測試的 commit 排在對應實作的 commit 之前，commit 訊息帶任務編號**。「之前」指兩者是不同的 commit，且測試 commit 是實作 commit 的祖先（`git merge-base --is-ancestor <測試 commit> <實作 commit>` 成立；同一個 commit 這條指令也會成立，所以要先確認是兩個 commit），不看日期：同一個行為的測試與實作可以先後派給不同 agent，但實作要接在測試 commit 之上，不在互不相干的分支上並行。測試要因斷言不符而紅——待實作的介面先在測試 commit 放簽章，或回傳預設值的 stub；只因編譯錯誤、import 不到或 stub 丟出例外而失敗，證明不了斷言被執行過，不算紅燈（以編譯器為斷言的型別測試除外：錯誤落在新增的型別斷言上就算）。commit 訊息照專案的 commit 慣例寫，專案有 commitlint 就要過得了；任務編號放在主旨結尾的括號裡（例如 `test: 匯出超過十萬筆時改為背景執行 (T012)`）——放在開頭會被 commitlint 預設的規則擋下（2026-11-20 以 commitlint 21.2.4 實測）。
+   - **事後新增或修改的斷言要逐個證明會失敗**，而且只限三種：對應行為本 PR 沒有改變的（補強既有行為）、驗收時 reviewer 指出遺漏而補的（因為沒有測試先行而被打回的不算）、照順序寫也紅不了的（例如實作之前本來就成立的「不包含某字串」斷言）。本 PR 新增或改變的行為，其餘的斷言一律照上一項寫在實作之前——先寫實作再補測試、然後標成「事後補強」，不算數；先寫一條象徵性的測試、做完實作再補上真正的測試，也不算數。文案或錯誤碼的改動是改變行為：先改期望值讓測試轉紅，再改文案；只有照這個順序紅不了的負向斷言才算事後。做法：把對應的行為改壞、確認該斷言轉紅、再還原，並把改壞了哪個檔、哪一行、哪個斷言轉紅寫進 PR 描述，讓 reviewer 能照著重跑。只改名稱、import 路徑或格式而期望值不變的不算修改。這種斷言沒有「先於實作」可言，commit 順序證明不了它有效；「不包含某字串」這類負向斷言尤其要做——文案一改，它可能永遠成立（訪談的實際案例：兩輪 review 都放行，換模型交叉審查才抓到）。
 
    豁免類別（純 UI 樣式、一次性 migration、無邏輯膠水碼）走 Test-First 原則的豁免程序——附替代驗證方式，禁止空測試充數。
 3. **在完成任務的 PR 裡勾選**：這個 PR 完成的任務，在這個 PR 裡把 tasks.md 對應的 `- [ ]` 改成 `- [x]` 並 commit。tasks.md 是進度的唯一紀錄，勾選和程式碼一起被 review、一起合併；多個 PR 同時勾同一份 tasks.md 而衝突時，由後合併的那一方解。開 PR（或 MR）時，以專案的 PR 範本作為描述的骨架，逐段填寫。
@@ -245,7 +245,7 @@ spec-kit 1.x 只靠 `.specify/feature.json` 決定 speckit 指令作用在哪個
 - [ ] 驗收標準 1：<自動測試連結或人工驗證方式>
 - [ ] 驗收標準 2：...
 - [ ] 所有 edge cases 有對應測試
-- [ ] 測試先行有證據：新行為的測試 commit 早於實作 commit；事後新增或修改的斷言附失敗證據（豁免者見 PR 的豁免段）
+- [ ] 測試先行有證據：新行為的測試 commit 早於實作 commit；事後新增或修改的斷言只限三種情況（見 team-workflow Phase 4 的 TDD 規則）並附失敗證據（豁免者見 PR 的豁免段）
 - [ ] tasks.md 的勾選與本 PR 完成的任務一致
 - [ ] 未實作 spec 範圍外的功能（scope creep 檢查）
 - [ ] `/speckit-converge` 結果為 Converged（完整通道，結果附在 PR 描述）
@@ -253,7 +253,7 @@ spec-kit 1.x 只靠 `.specify/feature.json` 決定 speckit 指令作用在哪個
 - [ ] 代位 grill（AI 執行時）：本分支有 `docs: grill 第 N 輪` 開頭的 commit（0.7.2 之前寫下的 `grill:` 開頭也算），且每個都含該輪問題與作者答案原文；有 `docs: grill [補問]` commit（或 0.7.2 之前的 `grill: [補問]`）時只檢查補問的 commit
 ```
 
-2. 每條驗收標準優先附上自動測試作為證據；無法自動化的，寫明人工驗證步驟與結果。確認測試先行（constitution 的 Test-First 原則）：新行為的測試 commit 早於對應的實作 commit，抽查時簽出該測試 commit，測試應為紅燈。抽查測試品質以斷言為單位：挑本 PR 新增或修改的斷言，改壞它對應的行為，該斷言必須轉紅——整段 revert 後測試轉紅，不代表每個斷言都有效。永遠成立的斷言視同沒有測試。
+2. 每條驗收標準優先附上自動測試作為證據；無法自動化的，寫明人工驗證步驟與結果。確認測試先行（constitution 的 Test-First 原則）：新行為的測試 commit 早於對應的實作 commit（不同的 commit，且是祖先關係），抽查時簽出該測試 commit，它新增或修改的測試應因斷言不符而失敗（只因編譯錯誤、import 不到或 stub 丟出例外而失敗的不算）；本 PR 新增或改變的行為，有不屬於三種例外（見 Phase 4 第 2 點）的事後斷言 → 不過。merge commit 裡只能有解衝突所需的改動，夾帶新行為視同沒有測試先行。需要特殊環境、reviewer 跑不了的測試（例如需要瀏覽器），以作者貼在 PR 的紅燈輸出為準，抽查跑得了的部分。抽查測試品質以斷言為單位：挑本 PR 新增或修改的斷言，改壞它對應的行為，該斷言必須轉紅——整段 revert 後測試轉紅，不代表每個斷言都有效。永遠成立的斷言視同沒有測試。
 3. 任一條打不了勾 → 打回 Phase 4；若原因是 spec 本身有問題 → 退回 Phase 2（計數見「退回與熔斷」）。代位 grill 問答紀錄那一勾例外，處理方式見下方第 5 點。
 4. 快速通道 PR 加驗：實際 diff 超過 3 檔時，判斷是否應升級通道。完整通道的 converge 那一勾：PR 描述沒有 `Converged` 的結果，或 reviewer 自己重跑 `/speckit-converge` 後附加了任務 → 打回 Phase 4，照常計入打回次數。
 5. **代位 grill 問答紀錄**：AI 代位執行的 grill（輕量通道一律適用；完整通道等不到真人而代位時也適用，另確認 spec 的 Grill 檢核段有代位原因，沒有就請作者補上，不計入打回次數），用 `git log -E origin/main..HEAD --grep '^docs: grill (第 [0-9]+ 輪|\[補問\])'` 列出本分支的 grill commit（0.7.2 之前寫下的紀錄以 `grill:` 開頭，一樣算，用 `--grep '^grill:'` 找）：至少要有一個，且每個 message 都含該輪問題與作者答案原文。不符 → 由新的 fresh-context subagent 對該 spec 重跑一輪 grill 四維度，commit 主旨以 `docs: grill [補問]` 開頭、內文含問答原文。之後只檢查補問的 commit（`git log origin/main..HEAD --grep '^docs: grill \[補問\]'`；0.7.2 之前的補問以 `grill: [補問]` 開頭，一樣算補問，用 `--grep '^grill: \[補問\]'` 找）：缺問答原文的舊 commit 無法改寫，不再計入。補問只補紀錄，不計入退回／打回次數與熔斷；補問導致 spec 修改則依原規則計為 P5→P2。本項只能確認紀錄存在且格式正確，無法證明沒有漏掉的輪次。真人主持的 grill 不適用本項。專案的 PR／MR 範本若還只寫 `grill:` 開頭（0.7.2 之前複製的），以本項為準，並重跑 `/spec-grill-flow:setup` 同步範本。
