@@ -22,6 +22,7 @@ disable-model-invocation: true
 | plugin 產物 | CLAUDE.md 的「交辦流程鐵律」段落、PR／MR template（位置依平台，見 setup 步驟 8；GitLab 專案沒有 `.gitlab/merge_request_templates/Default.md` 即未達目標），各自與本 plugin `templates/` 比對。比對只看文字內容，不計空行、行尾空白與換行位置的差異（專案的 formatter 可能重排過） | 與 template 一致 |
 | constitution 的對照 | 專案的 constitution 與本 plugin `templates/constitution.md` 的 Core Principles I 到 VI 逐條比對，並找出與流程牴觸的條文（做法見 setup 的「既有 constitution 的對照」） | 六條都有等效的條文，且沒有牴觸的條文。選擇保留的項目盤點時仍算未達目標，每次重跑都會再問 |
 | 已停用的產物 | `specs/retro-log.md` 是否存在；constitution 是否還有 [legacy-constitution.md](legacy-constitution.md) 列出的舊條文 | 沒有 `specs/retro-log.md`；舊條文都沒有，或已是專案自己改寫過的句子 |
+| CLAUDE.md 的 SPECKIT 區塊 | CLAUDE.md 有沒有 `<!-- SPECKIT START -->` 到 `<!-- SPECKIT END -->` 的區塊（spec-kit 0.x 寫入的） | 沒有；`.specify/extensions.yml` 的 `installed` 有 `agent-context` 時算達標，那是專案自己選擇讓它持續更新 |
 | 人力宣告與修訂核准人 | constitution 的 Governance 段有沒有寫明這兩項：專案有無真人協作者、修訂核准人的實際姓名。以內容判斷，寫法不同不算缺（舊版的 Owner 行填了核准人姓名也算有）；留著 `<角括號>` placeholder 的算沒有 | 兩項都有 |
 | 進行中的 feature | 先 `git fetch`，再看 `git branch -a --no-merged origin/<預設分支>` 中，相對 `origin/<預設分支>` 有 `specs/` 變更的分支。本地的預設分支可能落後遠端，拿它比會把已合併的分支算成進行中。遠端不叫 `origin` 就換成它的名稱；沒有遠端、fetch 失敗或 `origin/<預設分支>` 不存在 → 改用本地的預設分支，並告訴使用者這份清單可能含已合併的分支 | 每個都有接續步驟（步驟 7） |
 | `.gitignore` | `git check-ignore -q .specify/extensions/.cache/x`、`git check-ignore -q .claude/settings.local.json`；`.specify/extensions/.backup/` 存在時再查 `git check-ignore -q .specify/extensions/.backup/x` | 都被 repo 層的規則忽略 |
@@ -56,7 +57,7 @@ disable-model-invocation: true
 
    升級會保留 constitution 與 `specs/`，新增 `speckit-converge`，並移除上游已停用的 `speckit-taskstoissues`（向使用者說明）。
 3. **缺 integration 資料的專案**（盤點的記錄；這種專案執行 `specify integration upgrade claude` 只會回報 `Integration 'claude' is not installed`）→ 徵詢後改用 `specify init --here --force --integration claude`。它保留既有的 constitution，覆寫 speckit skill 檔與共用檔，但不會移除 `speckit-taskstoissues`（徵詢後刪除 `.claude/skills/speckit-taskstoissues/`）。這種專案沒有雜湊紀錄，上一點看不出哪些檔被改過，所以徵詢時要說明：手改過這些檔的話，內容會被換掉。
-4. 執行 `specify integration status`。CLI 升級時會提示可加 `--force` 刷新共用檔案；status 為 `OK` 代表共用檔案已是最新，照 status 判斷。
+4. 執行 `specify integration status`，照它判斷。升級時 CLI 可能印出「N shared infrastructure path(s) already exist and were not updated」並建議加 `--force`：status 為 `OK` 就代表共用檔案已是最新，不必照著加（2026-12-04 以 0.8.10 → 1.4.3 實測：列出的 10 個路徑有 7 個其實已經更新，其餘 3 個的內容本來就與新版相同）。
 
 **完成條件**：`.specify/integration.json` 的 `version` ≥1.0 且 status 為 `OK`；或這一步已列「待補」並附原因。第 1 點婉拒、其餘完成時，這一步列「保留（使用者選擇）」並註明已升級（之後的 `WARNING` 見步驟 8）；同時有「待補」時列「待補」。列「待補」時，步驟 5 與 6 也列「待補」並直接到步驟 7：extension 更新與 plugin 產物都以 1.x 的專案檔為前提，先做會讓專案停在新舊混用的狀態。
 
@@ -77,16 +78,16 @@ disable-model-invocation: true
 
 讀取本 plugin 根目錄的 `commands/setup.md`（本 skill 目錄往上兩層），執行其中的步驟 6 到 8：`.gitignore` 的 settings 分層、CLAUDE.md 段落、PR template。步驟 7 寫 CLAUDE.md 段落之前，先照同一個檔案的「既有 constitution 的對照」處理盤點時不是「有」的原則與牴觸的條文。
 
-接著處理 0.7.0 起停用的產物，每一項都先說明再徵詢：
+接著依序處理下列各項，每一項都先說明再徵詢：
 
-1. **`specs/retro-log.md`**：流程已取消合併後的 retro，不再讀寫這個檔。徵詢使用者：刪除（`git rm`），或封存作為歷史紀錄（`git mv specs/retro-log.md specs/retro-log-archive.md`）。封存後 setup 與 migrate 不再偵測到它，重跑不會再問。兩者都婉拒 → 原樣留著，列「保留（使用者選擇）」，重跑時會再問。
-2. **constitution 的舊條文**：照 [legacy-constitution.md](legacy-constitution.md) 逐項比對並徵詢。constitution 是專案自己的文件，使用者婉拒就原樣保留。
+1. **constitution 的舊條文**：照 [legacy-constitution.md](legacy-constitution.md) 逐項比對並徵詢。constitution 是專案自己的文件，使用者婉拒就原樣保留。
+2. **人力宣告與修訂核准人**（排在舊條文之後：舊版的 Owner 行改寫後就是修訂核准人那一行）：盤點這一列未達目標 → 照 `commands/setup.md` 的步驟 4 問一次，缺哪一項問哪一項；把要加進 Governance 段的那幾行給使用者看過再寫入，修訂程序照同一個檔案「既有 constitution 的對照」第 3 點的「修訂照專案自己的 Governance 進行」，與同一次執行的對照、舊條文修改併為同一次修訂，版號只升一次。使用者婉拒 → 列「保留（使用者選擇）」，重跑時會再問。
+3. **`specs/retro-log.md`**（排在本步驟所有 constitution 修改之後：專案的 Governance 可能要求把修訂的動機或紀錄寫進它，先讓那些紀錄寫完）：流程已取消合併後的 retro，不再讀寫這個檔。徵詢使用者：刪除（`git rm`），或封存作為歷史紀錄（`git mv specs/retro-log.md specs/retro-log-archive.md`）。封存後 setup 與 migrate 不再偵測到它，重跑不會再問。兩者都婉拒 → 原樣留著，列「保留（使用者選擇）」，重跑時會再問。
+4. **CLAUDE.md 的 SPECKIT 區塊**（盤點這一列未達目標時）：spec-kit 0.x 的 `/speckit-plan` 每次都把這個區塊改成指向當下的 plan；1.x 不再更新它，改由要另外安裝的 `agent-context` extension 負責，`specify init` 與升級都不會安裝（2026-12-04 以 0.8.10 → 1.4.3 實測，升級後區塊原樣留著）。留著的話，每個 session 載入 CLAUDE.md 都被指去讀遷移前最後一個 feature 的 plan。徵詢後刪除整個區塊（連同兩行標記），並告訴使用者 1.x 靠 `.specify/feature.json` 找 feature。婉拒 → 列「保留（使用者選擇）」，重跑時會再問。
 
-最後補上人力宣告與修訂核准人（排在舊條文之後：舊版的 Owner 行改寫後就是修訂核准人那一行）。盤點這一列未達目標 → 照 `commands/setup.md` 的步驟 4 問一次，缺哪一項問哪一項；把要加進 Governance 段的那幾行給使用者看過再寫入，修訂程序照同一個檔案「既有 constitution 的對照」第 3 點的「修訂照專案自己的 Governance 進行」，與同一次執行的對照、舊條文修改併為同一次修訂，版號只升一次。使用者婉拒 → 列「保留（使用者選擇）」，重跑時會再問。
+讀不到 `commands/setup.md` → 這三項、constitution 的對照、上列第 2 項列「待補」，請使用者在遷移後執行 `/spec-grill-flow:setup`；第 1、3、4 項照常處理，它們不靠 setup。
 
-讀不到 `commands/setup.md` → 這三項、constitution 的對照、人力宣告與修訂核准人列「待補」，請使用者在遷移後執行 `/spec-grill-flow:setup`；兩項停用產物照常處理，它們不靠 setup。
-
-**完成條件**：`.gitignore` 的 settings 分層、CLAUDE.md 段落、PR template 各自完成或已列「待補」；constitution 的對照六條各有結果（有、補上條文、保留（使用者選擇）），牴觸的條文各有結果（修訂條文、保留（使用者選擇）、無），或已列「待補」；retro-log 的結果是完成（刪除或封存）、保留（使用者選擇）或跳過（不存在）；constitution 舊條文三項各有 legacy-constitution.md 定義的結果；人力宣告與修訂核准人的結果是完成、保留（使用者選擇）、跳過（兩項都已有）或「待補」。
+**完成條件**：`.gitignore` 的 settings 分層、CLAUDE.md 段落、PR template 各自完成或已列「待補」；constitution 的對照六條各有結果（有、補上條文、保留（使用者選擇）），牴觸的條文各有結果（修訂條文、保留（使用者選擇）、無），或已列「待補」；retro-log 的結果是完成（刪除或封存）、保留（使用者選擇）或跳過（不存在）；constitution 舊條文三項各有 legacy-constitution.md 定義的結果；人力宣告與修訂核准人的結果是完成、保留（使用者選擇）、跳過（兩項都已有）或「待補」。SPECKIT 區塊的結果是完成（已刪除）、保留（使用者選擇）或跳過（沒有，或由 `agent-context` 管理）。
 
 ## 7. 進行中的 feature
 
