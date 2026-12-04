@@ -56,7 +56,7 @@ description: 團隊 AI 交辦任務流程（Spec-Kit + grill + fresh-context sub
 
 ## Phase 2：錘鍊（grill）
 
-**執行者不得是 spec 作者**——完整通道且有真人：先邀非作者成員主持；其餘（含等不到真人而代位）：fresh-context subagent（不帶 Phase 1 對話脈絡、repo 可查、adversarial 立場；它無法直接向作者提問，每輪問題由主對話轉給作者，作答後交回同一個 subagent 續問；主對話只能原文轉送，不得改寫、加註或代答；每輪由 subagent commit，主旨寫成 `docs: grill 第 N 輪 <主題>`（這個開頭與 `docs: grill [補問]` 只留給問答紀錄，其他 commit 不用）、內文含問題與作者答案原文；主旨不超過 100 字元，內文每行不超過 100 字元（超過就斷行，不改寫，不從網址中間斷開）；沒改 spec 的輪次用空 commit）。用 `grill-me` 對著 spec 逼問，每一輪修正**直接改 spec 並 commit**——git log 就是訪談紀錄。追問至少涵蓋：
+**執行者不得是 spec 作者**——完整通道且有真人：先邀非作者成員主持；其餘（含等不到真人而代位）：fresh-context subagent（不帶 Phase 1 對話脈絡、repo 可查、adversarial 立場；它無法直接向作者提問，每輪問題由主對話轉給作者，作答後交回同一個 subagent 續問；主對話只能原文轉送，不得改寫、加註或代答；每輪由 subagent commit，主旨寫成 `docs: grill 第 N 輪 <主題>`（這個開頭與 `docs: grill [補問]` 只留給問答紀錄，其他 commit 不用）、內文含問題與作者答案原文；主旨不超過 100 字元，內文每行不超過 100 字元（超過就斷行，不改寫，不從網址中間斷開）；沒改 spec 的輪次用空 commit）。派工 prompt 寫明：先讀 `grill-me`、照它的格式每題附 `➡️` 建議答案（不得代答的是主對話，不是 subagent 的建議）；作者作答前的澄清問題也原文轉回同一個 subagent。用 `grill-me` 對著 spec 逼問，每一輪修正**直接改 spec 並 commit**——git log 就是訪談紀錄。追問至少涵蓋：
 
 - 每條驗收標準怎麼量測？由誰／什麼工具判定通過？
 - Edge cases 與失敗路徑列了嗎？
